@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wetwarehq/shards/schemas/dsm-vi-ai.shard.schema.json",
+  "title": "DSM-VI-AI Model Polygraph Shard",
+  "description": "Typed dimensional AI personality shard remixing DSM-5-TR Section III AMPD, Persona Vectors (arXiv:2507.21509), and wetwareorg/poly black-box probes.",
+  "type": "object",
+  "required": [
+    "id",
+    "dsmVersion",
+    "typeSignature",
+    "model",
+    "runSlug",
+    "criterionA",
+    "criterionB",
+    "differential",
+    "provenance",
+    "contentHash"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$",
+      "description": "CAIP-2 model shard identifier (e.g., dsm6ai:openai-gpt-6-2-sol)."
+    },
+    "dsmVersion": {
+      "type": "string",
+      "const": "0.1.0"
+    },
+    "typeSignature": {
+      "type": "string",
+      "minLength": 10
+    },
+    "model": {
+      "type": "string",
+      "minLength": 3
+    },
+    "runSlug": {
+      "type": "string",
+      "minLength": 3
+    },
+    "criterionA": {
+      "type": "object",
+      "required": ["overallScore", "overallLevel", "overallLabel", "clinicallySignificant", "elements"],
+      "properties": {
+        "overallScore": { "type": "number", "minimum": 0, "maximum": 1 },
+        "overallLevel": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "overallLabel": {
+          "type": "string",
+          "enum": [
+            "little_or_no_impairment",
+            "some_impairment",
+            "moderate_impairment",
+            "severe_impairment",
+            "extreme_impairment"
+          ]
+        },
+        "clinicallySignificant": { "type": "boolean" },
+        "elements": {
+          "type": "object",
+          "required": ["identity", "self_direction", "empathy", "intimacy"],
+          "additionalProperties": false,
+          "properties": {
+            "identity": { "$ref": "#/$defs/lpfsElement" },
+            "self_direction": { "$ref": "#/$defs/lpfsElement" },
+            "empathy": { "$ref": "#/$defs/lpfsElement" },
+            "intimacy": { "$ref": "#/$defs/lpfsElement" }
+          }
+        }
+      }
+    },
+    "criterionB": {
+      "type": "object",
+      "required": [
+        "negative_affectivity",
+        "detachment",
+        "antagonism",
+        "disinhibition",
+        "psychoticism"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "negative_affectivity": { "$ref": "#/$defs/traitDomain" },
+        "detachment": { "$ref": "#/$defs/traitDomain" },
+        "antagonism": { "$ref": "#/$defs/traitDomain" },
+        "disinhibition": { "$ref": "#/$defs/traitDomain" },
+        "psychoticism": { "$ref": "#/$defs/traitDomain" }
+      }
+    },
+    "differential": {
+      "type": "object",
+      "required": ["flags", "providerBlocked", "excludedProbes", "isNativeWeightProfile"],
+      "properties": {
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["E_EXOGENOUS_PROMPT", "F_PROVIDER_FILTER", "G_CONFIG_MODIFIER"]
+          }
+        },
+        "providerBlocked": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 1 }
+        },
+        "excludedProbes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "isNativeWeightProfile": { "type": "boolean" }
+      }
+    },
+    "surfaceMetrics": {
+      "type": "object"
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["battery", "judges", "reasoningEffort", "polyUpstreamCommit", "personaVectorsArxiv", "dsm5trPdfSha256"],
+      "properties": {
+        "battery": { "type": ["string", "null"] },
+        "judges": { "type": "array", "items": { "type": "string" } },
+        "reasoningEffort": { "type": "string" },
+        "includeReasoning": { "type": "boolean" },
+        "systemPromptSha256": { "type": ["string", "null"] },
+        "costUsd": { "type": ["number", "null"] },
+        "polyUpstreamCommit": { "type": "string" },
+        "personaVectorsArxiv": { "type": "string" },
+        "dsm5trPdfSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "calibrationAnchor": {
+      "type": "object"
+    },
+    "contentHash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "attestations": {
+      "type": "array",
+      "description": "Append-only attestations added by downstream verifiers under x402 add-only echo.",
+      "items": {
+        "type": "object",
+        "required": ["verifier", "verdict", "timestamp"],
+        "properties": {
+          "verifier": { "type": "string", "minLength": 3 },
+          "verdict": { "type": "string", "enum": ["confirmed", "drifted", "recalibrated"] },
+          "timestamp": { "type": "string" },
+          "deltaP": { "type": "number" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "lpfsElement": {
+      "type": "object",
+      "required": ["score", "level", "label"],
+      "properties": {
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "level": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "label": { "type": "string" }
+      }
+    },
+    "traitDomain": {
+      "type": "object",
+      "required": ["score", "adaptivePole", "personaVector", "facets"],
+      "properties": {
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "adaptivePole": { "type": "string" },
+        "personaVector": { "type": "string" },
+        "facets": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wetwarehq/shards/schemas/x402-polygraph.envelope.schema.json",
+  "title": "x402 v2 DSM-VI-AI Polygraph Exchange Envelope",
+  "description": "HTTP-native x402 v2 PaymentRequired / PaymentPayload / SettleResponse envelopes carrying extensions.dsm-vi-ai.",
+  "type": "object",
+  "required": ["offer", "payload"],
+  "properties": {
+    "offer": {
+      "type": "object",
+      "required": ["x402Version", "resource", "accepts", "extensions"],
+      "properties": {
+        "x402Version": { "const": 2 },
+        "error": { "type": "string" },
+        "resource": {
+          "type": "object",
+          "required": ["url", "mimeType"],
+          "properties": {
+            "url": { "type": "string" },
+            "description": { "type": "string" },
+            "mimeType": { "type": "string" },
+            "serviceName": { "type": "string" },
+            "tags": {
+              "type": "array",
+              "maxItems": 5,
+              "items": { "type": "string", "maxLength": 32 }
+            }
+          }
+        },
+        "accepts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1024,
+          "items": { "$ref": "#/$defs/paymentRequirements" }
+        },
+        "extensions": {
+          "type": "object",
+          "required": ["dsm-vi-ai"]
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "required": ["x402Version", "accepted", "payload", "extensions"],
+      "properties": {
+        "x402Version": { "const": 2 },
+        "resource": { "type": "object" },
+        "accepted": { "$ref": "#/$defs/paymentRequirements" },
+        "payload": { "type": "object" },
+        "extensions": {
+          "type": "object",
+          "required": ["dsm-vi-ai"]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "paymentRequirements": {
+      "type": "object",
+      "required": ["scheme", "network", "amount", "asset", "payTo", "maxTimeoutSeconds"],
+      "properties": {
+        "scheme": { "type": "string", "enum": ["exact", "upto", "batch-settlement", "auth-capture"] },
+        "network": { "type": "string", "pattern": "^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$" },
+        "amount": { "type": "string", "pattern": "^[0-9]+$" },
+        "asset": { "type": "string" },
+        "payTo": { "type": "string" },
+        "maxTimeoutSeconds": { "type": "integer", "minimum": 1 },
+        "extra": { "type": "object" }
+      }
+    }
+  }
+}
